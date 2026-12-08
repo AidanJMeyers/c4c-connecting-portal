@@ -17,7 +17,7 @@ A Counselors for Change (C4C) initiative. The portal connects verified, licensed
 | Portal screens | Built and tested in the browser: sign-in, presenter profiles, organization accounts, requests, dashboards for each side, admin, monthly check-in, outreach, and a guided tour. |
 | Database | Live on Supabase (project `connections-4-change`). Matches the locally tested version exactly; see "Checking the live database" below. |
 | Public site | Runs in **demo mode** (data stays in each visitor's browser) until email sending is set up. `?live=1` uses the real database. |
-| Email sending | Sign-in emails send through the C4C mailbox. The portal's own emails are written to a queue that admins can see, and a sender delivers them every two minutes **once the mailbox password is saved as a secret** (step 1 of the setup guide). Templates: [docs/email-preview.html](docs/email-preview.html). |
+| Email sending | Live. Sign-in emails and the portal's own emails both go out through the C4C mailbox. Every portal email is written to a queue that admins can see, and a sender delivers the queue every two minutes. Templates: [docs/email-preview.html](docs/email-preview.html). |
 | Monthly check-in | Live. Every live presenter is asked "Anything changed?" on the 1st of each month; one click answers it. |
 | Legal wording | Draft. The Privacy & Terms page and the presenter acknowledgment need attorney review before launch. |
 

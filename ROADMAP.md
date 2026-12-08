@@ -37,8 +37,8 @@ See [docs/SETUP.md](docs/SETUP.md) for the steps.
 
 - [x] App password for the info@ mailbox, entered in Supabase (sign-in emails work).
 - [x] First admin sign-ins.
-- [ ] **Board:** a second app password saved as the mail sender's secret, so the portal's own emails go out (setup guide, step 1).
-- [ ] **Board:** tell Supabase the portal's new address (setup guide, step 2).
+- [x] A second app password saved as the mail sender's secret; the portal's own emails go out.
+- [x] Supabase told the portal's new address.
 - [ ] **Board:** test week with real accounts, one presenter and one school each (setup guide, step 4).
 - [ ] **Board:** attorney review of Privacy & Terms and the presenter acknowledgment.
 - [ ] Set `live: true` and link the portal from counselorsforchange.org.

@@ -12,13 +12,13 @@ Last updated 2026-12-08.
 - **Portal wired to the project,** with the public switch off. Visitors get demo mode; `?live=1` uses the real database.
 - **Portal address:** `https://connections.counselorsforchange.org/`. The domain's DNS is managed at WordPress.com, where a `CNAME` record named `connections` points to `aidanjmeyers.github.io`. The `CNAME` file at the top of this repository tells GitHub Pages which address to serve; do not delete it.
 - **Monthly check-in:** every live presenter is emailed "Anything changed?" at 9:00 AM Eastern on the 1st of each month. Admins can also send it from the Check-ins tab.
-- **Mail sender:** a small program (`send-queue`) wakes every two minutes when emails are waiting and sends them. It is installed and scheduled, and needs one last thing from C4C: step 1 below.
+- **Mail sender:** a small program (`send-queue`) wakes every two minutes when emails are waiting and sends them through info@. Installed, scheduled and connected to the mailbox on 2026-12-08 (Google accepted the sign-in, and a batch of test emails was sent).
 - **Keep-alive:** a daily job in this repository asks the database one small question so Supabase does not pause it (see "Keeping the database awake").
 - **Guided tour:** `https://connections.counselorsforchange.org/?tour=1` walks through one request from sign-up to check-in with made-up people.
 
 ## Left to do, in order
 
-### 1. Connect the mail sender to the info@ mailbox (5 minutes)
+### 1. Connect the mail sender to the info@ mailbox (done 2026-12-08; kept here in case the password is ever replaced)
 
 The sign-in emails already go through info@. The portal's own emails (request received, invitations, connections, date confirmed, check-ins, outreach) are sent by a separate small program, and it needs its own copy of the mailbox sign-in. Until this is done those emails wait in the queue, where admins can see them in the Emails tab. Nothing is lost: anything queued in the last 3 days goes out as soon as this step is finished.
 
@@ -48,7 +48,7 @@ The sign-in emails already go through info@. The portal's own emails (request re
 
 Google Workspace allows about 2,000 emails a day from one mailbox. The sender takes ten emails every two minutes, which stays far below that.
 
-### 2. Tell Supabase the portal's new address (2 minutes)
+### 2. Tell Supabase the portal's new address (done 2026-12-08)
 
 The link inside a confirmation or password-reset email is built from these settings. They still point at the old address.
 
@@ -151,7 +151,7 @@ update profiles set role = 'professional' where email = 'someone@counselorsforch
 
 **An email shows as failed:** Admin, Emails shows Google's reason under the status. Fix the cause (most often a mistyped address), then choose "Try again".
 
-**After changing an email template** (`supabase/functions/_shared/emails.js`): push the change, then redeploy the `send-queue` function so it picks up the new wording.
+**After changing an email template** (`supabase/functions/_shared/emails.js`): push the change, put the new commit id in the import line at the top of `supabase/functions/send-queue/index.ts`, and redeploy the `send-queue` function. Until then the sender keeps using the wording from the commit it was built with.
 
 ## What Supabase's security advisor will still list
 

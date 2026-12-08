@@ -12,10 +12,11 @@
 // never stores it: it is passed straight to the database, the only place that knows the right
 // value (table private_settings). That is why JWT verification is off for this function.
 //
-// The email templates are imported from the published portal, so there is exactly one copy
-// (supabase/functions/_shared/emails.js). Redeploy this function after changing a template.
+// The email templates are imported from this repository on GitHub, pinned to one commit, so
+// there is exactly one copy (supabase/functions/_shared/emails.js). After changing a template:
+// push, put the new commit id in the address below, and redeploy this function.
 import nodemailer from "npm:nodemailer@6.9.16";
-import { renderEmail } from "https://connections.counselorsforchange.org/supabase/functions/_shared/emails.js";
+import { renderEmail } from "https://raw.githubusercontent.com/AidanJMeyers/c4c-connecting-portal/9c32f52b01f0b10145090b7dfeb5f7f6e4642cc6/supabase/functions/_shared/emails.js";
 
 const SITE = Deno.env.get("PORTAL_URL") ?? "https://connections.counselorsforchange.org/";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "https://znzmqrrocikuxoesvaxc.supabase.co";
