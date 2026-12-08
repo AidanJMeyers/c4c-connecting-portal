@@ -2,7 +2,7 @@
 
 A Counselors for Change (C4C) initiative. The portal connects verified, licensed mental health professionals with schools and community organizations for panels, workshops and psychoeducation sessions.
 
-- **Live site (demo mode):** https://aidanjmeyers.github.io/c4c-connecting-portal/
+- **Live site (demo mode):** https://connections.counselorsforchange.org/
 - **Same site on the real database, for testing:** add `?live=1` to the address
 - **What it should do and why:** [docs/SPEC.md](docs/SPEC.md)
 - **What's left to switch on:** [docs/SETUP.md](docs/SETUP.md)

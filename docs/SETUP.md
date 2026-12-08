@@ -1,6 +1,6 @@
 # Setup: what is done and what is left
 
-Last updated 2026-11-15.
+Last updated 2026-12-08.
 
 ## Done
 
@@ -9,6 +9,7 @@ Last updated 2026-11-15.
 - **Admin list:** kept in the database only (table `admin_allowlist`), never in this public repository. Anyone on it becomes an admin automatically after signing up and confirming their email. To see who is on it, run `select email from admin_allowlist;` in the Supabase SQL editor.
 - **Sign-up requires email confirmation.** This is on by default and the admin list depends on it. Leave it on.
 - **Portal wired to the project,** with the public switch off. Visitors get demo mode; `?live=1` uses the real database.
+- **Portal address:** `https://connections.counselorsforchange.org/`. The domain's DNS is managed at WordPress.com, where a `CNAME` record named `connections` points to `aidanjmeyers.github.io`. The `CNAME` file at the top of this repository tells GitHub Pages which address to serve; do not delete it.
 
 ## Left to do, in order
 
@@ -52,12 +53,12 @@ Supabase starts every project with the site address set to `http://localhost:300
 
 In Supabase: Authentication, URL Configuration.
 
-- **Site URL:** `https://aidanjmeyers.github.io/c4c-connecting-portal/`
+- **Site URL:** `https://connections.counselorsforchange.org/`
 - **Redirect URLs**, add both:
-  - `https://aidanjmeyers.github.io/c4c-connecting-portal/**` (covers the address with `?live=1` on the end)
+  - `https://connections.counselorsforchange.org/**` (covers the address with `?live=1` on the end)
   - `http://localhost:8791/**` (for testing on your own computer)
 
-When the portal moves to its final address, update both.
+The portal moved to this address on 2026-12-08. The earlier address, `https://aidanjmeyers.github.io/c4c-connecting-portal/`, forwards to it, so the old entries can be removed from Supabase once the new ones are saved.
 
 ### 3. First sign-in and a live test
 

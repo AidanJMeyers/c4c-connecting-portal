@@ -8,7 +8,7 @@ import { emailContent, bodyHtml, authEmails, TEMPLATE_NAMES, esc } from '../func
 import { SAMPLE } from './sample-payload.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OPTS = { siteUrl: 'https://aidanjmeyers.github.io/c4c-connecting-portal/', contactEmail: 'info@counselorsforchange.org' };
+const OPTS = { siteUrl: 'https://connections.counselorsforchange.org/', contactEmail: 'info@counselorsforchange.org' };
 const WHO = {
   application_received: 'Presenter', profile_approved: 'Presenter', presenter_invited: 'Presenter', connected_presenter: 'Presenter',
   request_cancelled: 'Presenter', intro_call_offer: 'Organization', request_received: 'Organization (lead and CC contacts)',
