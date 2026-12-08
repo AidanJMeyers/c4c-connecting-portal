@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connections 4 Change: what it is and how it works</title>
+<meta name="description" content="A short handout on Connections 4 Change, the Counselors for Change portal that connects licensed mental health professionals with schools and organizations.">
+<style>
+  :root { --navy: #1B3A5C; --blue: #3A6EA5; --gray: #5B6573; --light: #F3F6FA; --line: #D5DEE8; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #E9EEF4; color: #1A2530; font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.36; }
+  .sheet { max-width: 8.5in; margin: 18px auto; background: #fff; padding: 0.55in 0.6in; box-shadow: 0 2px 14px rgba(27, 58, 92, .14); }
+  a { color: var(--blue); }
+  h1 { font-size: 24pt; line-height: 1.08; margin: 0; color: var(--navy); letter-spacing: -.2px; }
+  h2 { font-size: 14pt; color: var(--navy); margin: 15px 0 7px; padding-bottom: 4px; border-bottom: 2px solid var(--navy); }
+  h3 { font-size: 11.5pt; color: var(--navy); margin: 0 0 3px; }
+  p { margin: 0 0 6px; }
+  .small { font-size: 10pt; color: var(--gray); }
+
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding-bottom: 12px; border-bottom: 3px solid var(--navy); }
+  .top img { display: block; }
+  .top .tag { font-size: 10pt; color: var(--gray); text-transform: uppercase; letter-spacing: .09em; margin-bottom: 5px; }
+  .top .sub { font-size: 12.5pt; color: var(--blue); margin-top: 4px; font-style: italic; }
+
+  .lead { font-size: 11.5pt; margin: 10px 0 2px; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 9px; }
+  .box { background: var(--light); border-top: 4px solid var(--blue); padding: 8px 11px 7px; }
+  .box p { font-size: 10pt; margin: 0; }
+
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .step { border: 1px solid var(--line); padding: 8px 11px 9px; break-inside: avoid; page-break-inside: avoid; display: flex; flex-direction: column; }
+  .step.wide { grid-column: 1 / -1; }
+  .step .n { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; background: var(--navy); color: #fff; font-weight: bold; font-size: 10.5pt; margin-right: 7px; }
+  .step .who { float: right; font-size: 8.6pt; text-transform: uppercase; letter-spacing: .07em; color: #fff; padding: 2px 7px; margin-top: 2px; }
+  .who.pro { background: #2B7F83; } .who.org { background: var(--blue); } .who.adm { background: var(--navy); } .who.all { background: var(--gray); }
+  .step p { font-size: 10pt; margin: 4px 0 7px; }
+  .shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); margin-top: auto; }
+  .shot.cap { max-height: 172px; object-fit: cover; object-position: top left; }
+  .side { display: grid; grid-template-columns: 1fr 152px; gap: 12px; align-items: start; }
+  .side p { margin-top: 5px; }
+  .clip, .crop { overflow: hidden; border: 1px solid var(--line); }
+  .clip { margin-top: auto; }
+  .clip img { display: block; width: 172%; max-width: none; }          /* show the left part of a wide table */
+  .crop { height: 222px; }
+  .crop img { display: block; width: 100%; }                           /* show the top of a tall card */
+
+  .checkin { display: grid; grid-template-columns: 250px 1fr; gap: 16px; align-items: start; break-inside: avoid; page-break-inside: avoid; }
+  .checkin ul, .cols ul, .status ul { margin: 0; padding-left: 18px; }
+  .checkin li, .cols li, .status li { font-size: 10pt; margin-bottom: 3px; }
+  .cap { font-size: 9pt; color: var(--gray); margin: 2px 0 8px; font-style: italic; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; break-inside: avoid; page-break-inside: avoid; }
+  .cols .box.no { border-top-color: var(--gray); }
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 4px; }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 5px 8px; font-size: 10pt; }
+  td { border-bottom: 1px solid var(--line); padding: 4px 8px; vertical-align: top; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+
+  .try { display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: center; background: var(--light); border: 2px solid var(--navy); padding: 9px 13px; break-inside: avoid; page-break-inside: avoid; }
+  #qr { width: 132px; height: 132px; background: #fff; padding: 6px; border: 1px solid var(--line); }
+  #qr svg { display: block; width: 100%; height: 100%; }
+  .try h3 { font-size: 12.5pt; }
+  .url { font-family: Consolas, "Courier New", monospace; font-size: 9.6pt; color: var(--navy); white-space: nowrap; }
+  .try li { font-size: 10pt; margin-bottom: 3px; }
+  .try ol { margin: 6px 0 0; padding-left: 20px; }
+
+  .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; break-inside: avoid; page-break-inside: avoid; }
+  .status .box.wait { border-top-color: #8A6A1F; } .status .box.later { border-top-color: var(--gray); }
+  .foot { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 9.4pt; color: var(--gray); }
+  .pb { break-before: page; page-break-before: always; }
+
+  @page { size: letter; margin: 0.5in 0.55in; }
+  @media print {
+    body { background: #fff; }
+    .sheet { margin: 0; padding: 0; max-width: none; box-shadow: none; }
+    h2 { break-after: avoid; page-break-after: avoid; }
+  }
+  @media (max-width: 700px) {
+    .sheet { padding: 20px 16px; margin: 0; }
+    .three, .steps, .cols, .status, .checkin, .side, .try { grid-template-columns: 1fr; }
+    .top { flex-direction: column; align-items: flex-start; }
+    #qr { display: none; }
+    .url { white-space: normal; overflow-wrap: anywhere; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="top">
+    <div>
+      <div class="tag">Board handout · December 8, 2026</div>
+      <h1>Connections 4 Change</h1>
+      <div class="sub">What it is, how it works, and how to try it tonight</div>
+    </div>
+    <img src="https://i0.wp.com/counselorsforchange.org/wp-content/uploads/2018/07/cropped-c4clogo1.png?fit=1536%2C579&amp;ssl=1" width="212" height="80" alt="Counselors for Change">
+  </div>
+
+  <p class="lead">Connections 4 Change is a C4C website that connects licensed mental health professionals with schools and community organizations that need a speaker for a panel, workshop, assembly or staff training. Presenters join and are verified. Schools say what they need. The two are introduced and settle the date themselves, and the portal handles the reminders, records and follow-up that a board member would otherwise chase by hand.</p>
+
+  <div class="three">
+    <div class="box"><h3>Presenters</h3><p>Fill in one form, about five minutes. Once C4C has verified their license and insurance, they appear in a public directory and say yes only to the requests that fit.</p></div>
+    <div class="box"><h3>Schools and organizations</h3><p>Create one free account, describe the session they want, and follow the request with a tracking number. They choose their presenter.</p></div>
+    <div class="box"><h3>C4C</h3><p>Verifies, makes the introduction, and steps back. Admins see every request, every email sent, who answered the monthly check-in, and running impact numbers.</p></div>
+  </div>
+
+  <h2>Try it</h2>
+  <div class="try">
+    <div id="qr" aria-hidden="true"></div>
+    <div>
+      <h3>Start with the 3 minute guided tour</h3>
+      <div class="url">https://connections.counselorsforchange.org/?tour=1</div>
+      <ol>
+        <li><b>Guided tour.</b> Scan the code or open the address above. It plays one request from sign-up to check-in. Use Next, or Play to let it run. "See the email" shows the message each step sends.</li>
+        <li><b>Free play.</b> Open <span class="url">connections.counselorsforchange.org</span> and choose "Load sample data" in the yellow banner. Nothing is saved or sent. The Admin tab opens with the passcode <span class="url">c4c-draft</span>.</li>
+        <li><b>Real test.</b> Add <span class="url">?live=1</span> to the address to use the real database with your own email address. This is how the board tests it this week.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>What C4C does, and does not do</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>C4C does</h3>
+      <ul>
+        <li>Verify each presenter's license and liability insurance before listing them.</li>
+        <li>Make the introduction and stay informed at every step.</li>
+        <li>Keep private details private: license number, insurance, phone and email are seen only by C4C until a school and presenter are connected.</li>
+        <li>Keep a record of every request and every email sent.</li>
+      </ul>
+    </div>
+    <div class="box no">
+      <h3>C4C does not</h3>
+      <ul>
+        <li>Employ, supervise or insure presenters. They present under their own license and their own policy, and say so when they join.</li>
+        <li>Run background checks. Schools keep their own vetting, especially for events with minors.</li>
+        <li>Take payments. Schools can state a support level, but no money moves through the portal.</li>
+        <li>Choose for the school. C4C suggests; the school decides.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="pb">How one request works</h2>
+  <p class="small" style="margin-bottom:8px">The pictures are the real screens, filled with made-up people. The colored tag shows whose screen it is.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div><span class="who pro">Presenter</span><h3><span class="n">1</span>A professional signs up</h3></div>
+      <p>Name, license, topics, audiences, session types and rough availability. Every field is marked Public or Private. Liability insurance is required and stays private.</p>
+      <img class="shot cap" src="handout/01-signup.png" alt="The areas of expertise section of the presenter sign-up form, with three topics chosen">
+    </div>
+    <div class="step">
+      <div><span class="who adm">C4C admin</span><h3><span class="n">2</span>C4C verifies</h3></div>
+      <p>The review list shows the private details: license number, insurer, limits and expiry. An admin checks the license with the state, marks the insurance verified, and approves. The presenter is emailed when the profile is live.</p>
+      <div class="clip"><img src="handout/02-verify.png" alt="The admin review list showing a presenter's license number and insurance details"></div>
+    </div>
+    <div class="step">
+      <div><span class="who all">Public</span><h3><span class="n">3</span>The profile goes live</h3></div>
+      <div class="side">
+        <p>Approved presenters appear in the directory with a Verified mark. Schools can search by topic, audience and format, and request a presenter by name. License numbers and insurance details never show.</p>
+        <div class="crop"><img src="handout/03-directory.png" alt="A presenter card in the public directory with a Verified mark"></div>
+      </div>
+    </div>
+    <div class="step">
+      <div><span class="who org">School</span><h3><span class="n">4</span>A school says what it needs</h3></div>
+      <p>Topic, audience, group size and a date window rather than a fixed day. The request gets a tracking number, and everyone the school listed is copied on each update. A school new to C4C is offered a 30 minute intro call.</p>
+      <img class="shot cap" src="handout/04-request.png" alt="A request in the school's account with its tracking number, status and details">
+    </div>
+    <div class="step">
+      <div><span class="who adm">C4C admin</span><h3><span class="n">5</span>C4C suggests the best fits</h3></div>
+      <p>The portal ranks live presenters by topic, audience, session type and notice needed. An admin invites the best fits with one click.</p>
+      <img class="shot" src="handout/05-suggest.png" alt="Suggested presenters ranked by fit, with the top two ticked">
+    </div>
+    <div class="step">
+      <div><span class="who org">School</span><h3><span class="n">6</span>The school chooses</h3></div>
+      <p>Invited presenters say whether they are interested. The school sees who said yes, looks at their profiles, and chooses. Both sides are then introduced by email.</p>
+      <img class="shot" src="handout/06-interested.png" alt="Two interested presenters, each with a Choose button">
+    </div>
+    <div class="step">
+      <div><span class="who org">School</span><h3><span class="n">7</span>They set the date</h3></div>
+      <p>Presenter and school agree on the day between themselves. Either one records it, and both get calendar links for Google, Apple and Outlook.</p>
+      <img class="shot" src="handout/07-date.png" alt="A confirmed session with calendar buttons">
+    </div>
+    <div class="step">
+      <div><span class="who pro">Presenter</span><h3><span class="n">8</span>Afterwards</h3></div>
+      <p>The presenter records how many people came and the time they gave. That feeds C4C's impact numbers: people reached, sessions held and volunteer hours. Every list can be exported as a spreadsheet for reports and grant applications.</p>
+      <p class="small" style="margin-top:auto;margin-bottom:0">C4C is alerted at each step, and every email the portal sends is kept in a log admins can read.</p>
+    </div>
+  </div>
+
+  <h2>The monthly check-in</h2>
+  <div class="checkin">
+    <div>
+      <img class="shot" src="handout/10-checkin-email.png" alt="The monthly check-in email, with a button reading Yes, everything is current">
+      <div class="cap">The email every live presenter gets on the 1st.</div>
+    </div>
+    <div>
+      <p>A directory is only useful if it is current. On the 1st of each month the portal sends every live presenter one short email: <b>"Anything changed?"</b></p>
+      <ul>
+        <li><b>One click answers it.</b> The button in the email confirms the profile is current. No sign-in, no form.</li>
+        <li><b>If something changed,</b> the presenter updates their profile, which also counts as a reply.</li>
+        <li><b>No reply means nothing changed.</b> The profile stays live and nobody is chased.</li>
+        <li><b>C4C sees it all in one table:</b> who was asked, who replied, and whose insurance is about to run out, which is the one thing worth a follow-up.</li>
+      </ul>
+      <img class="shot" src="handout/09-checkin-presenter.png" alt="The check-in card on a presenter's account page" style="margin-top:10px">
+      <div class="cap">The same question on the presenter's account page.</div>
+      <img class="shot" src="handout/08-checkin-admin.png" alt="The admin Check-ins table showing two confirmed replies, one with no reply, and one insurance policy flagged as ending soon">
+      <div class="cap">What admins see. Admins can also send the check-in on demand.</div>
+    </div>
+  </div>
+
+  <h2>Where it stands</h2>
+  <div class="status">
+    <div class="box">
+      <h3>Built and tested</h3>
+      <ul>
+        <li>Accounts for presenters, schools and admins</li>
+        <li>Verification list and public directory</li>
+        <li>Requests, tracking numbers, matching</li>
+        <li>Dates with calendar links; turnout and hours</li>
+        <li>Monthly check-in</li>
+        <li>23 branded emails and a log of each one sent</li>
+        <li>Outreach invitations with unsubscribe</li>
+        <li>Guided tour and demo mode</li>
+      </ul>
+    </div>
+    <div class="box wait">
+      <h3>Waiting on C4C</h3>
+      <ul>
+        <li>Attorney review of the terms and the presenter acknowledgment</li>
+        <li>Board test week: one presenter account and one school account each</li>
+        <li>A few policy choices (see the discussion sheet)</li>
+        <li>Switching the public site from demo to live, and linking it from counselorsforchange.org</li>
+      </ul>
+    </div>
+    <div class="box later">
+      <h3>Not built yet</h3>
+      <ul>
+        <li>Automatic license check against state records</li>
+        <li>Event pages with slides and handouts</li>
+        <li>Attendee feedback by QR code, and surveys after each session</li>
+        <li>Impact dashboard and a one-page yearly impact statement</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Testing it this week</h2>
+  <table>
+    <tr><th style="width:26px">#</th><th style="width:150px">Who you are</th><th>What to do</th></tr>
+    <tr><td>1</td><td>Anyone</td><td>Open <span class="url">connections.counselorsforchange.org/?live=1</span>. A teal banner says "Live test mode". Have two email addresses you can open (a "+" address works, such as yourname+school@...).</td></tr>
+    <tr><td>2</td><td>A presenter</td><td>For Presenters: fill in the form and confirm your email. Your profile shows as "In review".</td></tr>
+    <tr><td>3</td><td>A C4C admin</td><td>Sign in with your board address. Admin, Presenters: mark the insurance verified and approve.</td></tr>
+    <tr><td>4</td><td>A school</td><td>With your second address: For Schools and Organizations, create the account, then request the presenter you approved, or describe what you need.</td></tr>
+    <tr><td>5</td><td>Presenter, then school</td><td>Accept the request, set a date, and download the calendar file.</td></tr>
+    <tr><td>6</td><td>A C4C admin</td><td>Admin, Check-ins: choose "Send check-in now", open the email, and use the one-click button.</td></tr>
+    <tr><td>7</td><td>Everyone</td><td>Note anything confusing or missing and send it to Aidan. Test accounts are cleared before launch.</td></tr>
+  </table>
+
+  <div class="foot">
+    Counselors for Change, Inc. · counselorsforchange.org · info@counselorsforchange.org. Original concept and design by Stephanie Byrd, MS, LMFT. Built by Aidan Meyers.<br>
+    Connections 4 Change arranges speakers for education and awareness. It is not a crisis or treatment service. If you or someone you know needs support now, call or text 988, or text HOME to 741741.
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+  // Draw the QR code for the guided tour. If the library cannot load, the address beside it still works.
+  (function () {
+    try {
+      var q = qrcode(0, "M");
+      q.addData("https://connections.counselorsforchange.org/?tour=1");
+      q.make();
+      document.getElementById("qr").innerHTML = q.createSvgTag(4, 0);
+    } catch (e) { document.getElementById("qr").style.display = "none"; }
+  })();
+</script>
+</body>
+</html>

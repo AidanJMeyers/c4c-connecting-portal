@@ -5,6 +5,7 @@ A Counselors for Change (C4C) initiative. The portal connects verified, licensed
 - **Live site (demo mode):** https://connections.counselorsforchange.org/
 - **Guided tour (3 minutes, made-up people):** https://connections.counselorsforchange.org/?tour=1
 - **Same site on the real database, for testing:** add `?live=1` to the address
+- **Four-page handout with screenshots:** [web page](https://connections.counselorsforchange.org/docs/handout.html) or [PDF](docs/Connections-4-Change-handout.pdf)
 - **What it should do and why:** [docs/SPEC.md](docs/SPEC.md)
 - **What's left to switch on:** [docs/SETUP.md](docs/SETUP.md)
 - **Plan:** [ROADMAP.md](ROADMAP.md)
