@@ -80,7 +80,7 @@
   }
 
   /* ================= state ================= */
-  const S = { me: null, pro: null, priv: null, org: null, requests: [], directory: [], admin: null, outreach: null,
+  const S = { me: null, pro: null, priv: null, checkin: null, org: null, requests: [], directory: [], admin: null, outreach: null,
     target: null, recovery: false, suggestions: {}, supportTier: null };
   const sel = {};                        // chipset id -> Set of selected values
   const isAdmin = () => !!S.me && S.me.role === "admin";
@@ -159,10 +159,11 @@
 
   /* ================= routing ================= */
   let booted = false;
-  const VIEWS = ["home", "directory", "presenters", "organizations", "request", "account", "admin", "privacy", "unsubscribe"];
+  const VIEWS = ["home", "directory", "presenters", "organizations", "request", "account", "admin", "privacy", "unsubscribe", "checkin"];
   const currentView = () => {
     const h = location.hash.slice(1);
     if (h.startsWith("unsubscribe=")) return "unsubscribe";      // link from an outreach email
+    if (h.startsWith("checkin=")) return "checkin";              // one-click link from the monthly check-in email
     return VIEWS.includes(h) ? h : "home";
   };
   function go(view) { if (location.hash === "#" + view) route(); else location.hash = view; }
@@ -179,7 +180,8 @@
   }
   function render(view) {
     ({ home: renderHome, directory: renderDirectory, presenters: renderPresenterView, organizations: renderOrgView,
-      request: renderRequestView, account: renderAccount, admin: renderAdmin, privacy: () => {}, unsubscribe: renderUnsubscribe })[view]();
+      request: renderRequestView, account: renderAccount, admin: renderAdmin, privacy: () => {}, unsubscribe: renderUnsubscribe,
+      checkin: renderCheckin })[view]();
   }
 
   /* ================= data ================= */
@@ -188,14 +190,14 @@
     const guard = p => p.catch(e => { console.error(e); toast(e.message || "Could not load data.", "error"); });
     const jobs = [guard(B.directory().then(d => { S.directory = d || []; }))];
     if (S.me) {
-      jobs.push(guard(B.myProfessional().then(x => { S.pro = x ? x.pro : null; S.priv = x ? x.priv : null; })));
+      jobs.push(guard(B.myProfessional().then(x => { S.pro = x ? x.pro : null; S.priv = x ? x.priv : null; S.checkin = x ? x.checkin || null : null; })));
       jobs.push(guard(B.myOrganization().then(o => { S.org = o || null; })));
       jobs.push(guard(B.myRequests().then(r => { S.requests = r || []; })));
       if (isAdmin()) {
         jobs.push(guard(B.admin.overview().then(a => { S.admin = a; })));
         jobs.push(guard(B.admin.outreach.overview().then(o => { S.outreach = o; })));
       } else S.admin = S.outreach = null;
-    } else { S.pro = S.priv = S.org = S.admin = S.outreach = null; S.requests = []; }
+    } else { S.pro = S.priv = S.checkin = S.org = S.admin = S.outreach = null; S.requests = []; }
     await Promise.all(jobs);
     $("#navAccount").textContent = S.me ? "My account" : "Sign in";
     $("#navAdmin").hidden = !(DEMO || isAdmin());
@@ -655,7 +657,7 @@
       const mine = S.requests.filter(r => (r.matched && r.matched.id === S.me.id) || (r.requested && r.requested.id === S.me.id) || (r.candidates || []).some(c => c.professional_id === S.me.id));
       html += `<section class="dash-section">
         <div class="dash-head"><h3>Your presenter profile</h3><a class="btn btn-outline btn-sm" href="#presenters">Edit profile</a></div>
-        <div class="status-banner ${kind}"><span class="pill ${kind}">${esc(st.label)}</span><span>${esc(st.help)}</span></div>${insNote}
+        <div class="status-banner ${kind}"><span class="pill ${kind}">${esc(st.label)}</span><span>${esc(st.help)}</span></div>${insNote}${checkinCard()}
         <div class="dash-head" style="margin-top:28px"><h3>Invitations and sessions</h3></div>
         ${mine.length ? `<div class="request-list">${mine.map(r => requestCard(r, "pro")).join("")}</div>`
           : `<div class="empty-box">Nothing here yet. When an organization requests you, or C4C thinks you're a good fit for a request, it will show up here and you'll get an email.</div>`}
@@ -681,6 +683,42 @@
         <div class="btn-row"><a class="btn btn-gold" href="#organizations">Set up my organization</a></div></div></section>`;
     }
     $("#accountBody").innerHTML = html;
+  }
+
+  /* ---- monthly check-in (presenter side) ---- */
+  const CHECKIN_FRESH_DAYS = 25;
+  function checkinCard() {
+    if (!S.pro || S.pro.status !== "approved") return "";
+    const ck = S.checkin, confirmed = S.pro.profile_confirmed_at;
+    const waiting = !!ck && !ck.responded_at;
+    const fresh = !waiting && confirmed && new Date(confirmed) > new Date(Date.now() - CHECKIN_FRESH_DAYS * 86400000);
+    const last = `<span class="hint">Last confirmed: ${confirmed ? esc(fmtDate(confirmed)) : "not yet"}.</span>`;
+    if (fresh) {
+      return `<div class="req-box checkin-card" id="checkinCard"><h4>Monthly check-in <span class="pill good">Up to date</span></h4>
+        <p>Thanks for keeping your profile current. We'll ask again next month. ${last}</p></div>`;
+    }
+    return `<div class="req-box action checkin-card" id="checkinCard"><h4>Monthly check-in${waiting ? ' <span class="pill wait">Waiting for you</span>' : ""}</h4>
+      <p>${waiting ? `We asked on ${esc(fmtDate(ck.sent_at))}: is` : "Is"} everything on your profile still current? That means your license, liability insurance, topics and availability. ${last}</p>
+      <div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-act="checkin-confirm">Yes, everything is current</button>
+      <a class="btn btn-outline btn-sm" href="#presenters">Something changed</a></div></div>`;
+  }
+  /* ---- one-click landing page (reached from the button in the check-in email) ---- */
+  let checkinDone = null;                // token already handled, so re-rendering does not ask the server twice
+  async function renderCheckin() {
+    const token = (/^#checkin=([0-9a-f]{32})$/i.exec(location.hash) || [])[1], box = $("#checkinBox");
+    const incomplete = `<h3>This link isn't complete</h3><p>Please use the button in your check-in email again, or <a href="#account">sign in</a> and confirm from your account.</p>`;
+    if (!token) { box.innerHTML = incomplete; return; }
+    if (checkinDone === token) return;
+    checkinDone = token;
+    box.innerHTML = `<h3>One moment</h3><p>Confirming your profile.</p>`;
+    try {
+      const r = await B.confirmCheckin(token);
+      box.innerHTML = r && r.ok
+        ? `<h3>Thank you${r.presenter_name ? ", " + esc(String(r.presenter_name).split(",")[0].split(" ")[0]) : ""}</h3>
+           <p>Your profile is confirmed as current${r.confirmed_at ? " as of " + esc(fmtDate(r.confirmed_at)) : ""}. That's all we need until next month.</p>
+           <div class="btn-row"><a class="btn btn-outline" href="#account">Go to my account</a><a class="btn btn-outline" href="#presenters">Update my profile</a></div>`
+        : `<h3>We couldn't find that check-in</h3><p>The link may have expired. <a href="#account">Sign in</a> to confirm from your account, or write to ${mailto(CFG.contactEmail)}.</p>`;
+    } catch (e) { console.error(e); checkinDone = null; box.innerHTML = `<h3>Something went wrong</h3><p>${esc(e.message || "Please try the link again.")}</p>`; }
   }
 
   $("#signInForm").addEventListener("submit", async e => {
@@ -744,7 +782,7 @@
     event_confirmed: "Date confirmed", admin_event_confirmed: "Date confirmed (C4C copy)", event_rescheduled: "Date changed",
     admin_event_rescheduled: "Date changed (C4C copy)", admin_needs_matching: "Request needs matching",
     request_cancelled: "Request cancelled", admin_request_cancelled: "Request cancelled (C4C copy)",
-    outreach_campaign: "Outreach invitation"
+    outreach_campaign: "Outreach invitation", profile_checkin: "Monthly check-in"
   };
   function renderAdmin() {
     const gate = $("#adminGate"), panel = $("#adminPanel");
@@ -803,12 +841,33 @@
         <span class="hint">${reqs.filter(r => r.organization && r.organization.id === o.id).length} request(s)</span></td></tr>`).join("")
       : `<tr><td colspan="5" class="admin-empty">No organizations yet.</td></tr>`;
 
+    /* monthly check-ins */
+    const soon60 = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10), stale = new Date(Date.now() - 62 * 86400000);
+    const livePros = pros.filter(p => p.status === "approved");
+    const asked = livePros.filter(p => p.checkin), replied = asked.filter(p => p.checkin.responded_at);
+    $("#checkinKpis").innerHTML = [[livePros.length, "Live presenters"], [asked.length, "Asked so far"], [replied.length, "Replied to the latest"],
+      [livePros.filter(p => (p.private || {}).ins_expires && p.private.ins_expires <= soon60).length, "Insurance ending within 60 days"]]
+      .map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+    $("#adminCheckinBody").innerHTML = livePros.length ? livePros.map(p => {
+      const ck = p.checkin, v = p.private || {}, conf = p.profile_confirmed_at;
+      const reply = !ck ? '<span class="hint">Not asked yet</span>'
+        : ck.responded_at ? `<span class="pill good">${ck.response === "updated" ? "Updated profile" : "Confirmed"}</span><br><span class="hint">${esc(fmtDate(ck.responded_at))}</span>`
+        : '<span class="pill neutral">No reply</span><br><span class="hint">treated as no change</span>';
+      return `<tr><td><strong>${esc(p.display_name)}</strong><br>${mailto(p.email)}</td>
+        <td>${ck ? esc(fmtDate(ck.sent_at)) : '<span class="hint">Never</span>'}</td><td>${reply}</td>
+        <td>${conf ? esc(fmtDate(conf)) : '<span class="hint">Not yet</span>'}${conf && new Date(conf) < stale ? '<br><span class="flag-bad">over two months ago</span>' : ""}</td>
+        <td>${v.ins_expires ? esc(fmtDay(v.ins_expires)) + (v.ins_expires < today ? ' <span class="flag-bad">EXPIRED</span>' : v.ins_expires <= soon60 ? ' <span class="flag-bad">ending soon</span>' : "") : '<span class="flag-bad">None on file</span>'}</td></tr>`;
+    }).join("") : `<tr><td colspan="5" class="admin-empty">No live presenters yet. Check-ins go only to presenters whose profile is live.</td></tr>`;
+
     /* emails */
     $("#emailNote").textContent = DEMO ? "Demo mode: these are the emails the live portal would send. Nothing is delivered."
-      : "Messages show as queued until email sending is switched on.";
+      : "Emails go out through the C4C mailbox a few minutes after they are queued. If they stay queued, the mailbox is not connected yet (see the setup guide).";
     $("#adminEmailBody").innerHTML = A.outbox.length ? A.outbox.map(m => {
       const p = m.payload || {}, about = p.tracking_id ? `${esc(p.tracking_id)} · ${esc(p.org_name || "")}` : esc(p.presenter_name || p.org_name || p.campaign_name || "");
-      const status = DEMO ? '<span class="pill neutral">Not sent (demo)</span>' : `<span class="pill ${{ queued: "wait", sent: "good", failed: "bad", skipped: "neutral" }[m.status] || "neutral"}">${esc(m.status)}</span>`;
+      const status = DEMO ? '<span class="pill neutral">Not sent (demo)</span>'
+        : `<span class="pill ${{ queued: "wait", sent: "good", failed: "bad", skipped: "neutral" }[m.status] || "neutral"}">${esc(m.status)}</span>`
+          + (m.error && m.status !== "sent" ? `<br><span class="hint">${esc(m.error)}</span>` : "")
+          + (m.status === "failed" ? `<br><button type="button" class="link-btn" data-act="email-retry" data-id="${esc(m.id)}">Try again</button>` : "");
       return `<tr><td>${esc(new Date(m.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</td>
         <td>${esc(EMAIL_LABEL[m.template] || m.template)}</td>
         <td>${(m.to_emails || []).map(esc).join("<br>")}${(m.cc_emails || []).length ? `<br><span class="hint">cc ${m.cc_emails.map(esc).join(", ")}</span>` : ""}</td>
@@ -993,6 +1052,12 @@
       await refresh();
       toast(!accept ? "Thanks for letting us know." : status === "connected" ? "You're connected. Reach out to settle the date." : "Thanks! The organization will see that you're interested.");
     },
+    "checkin-confirm": async () => { await B.confirmMyProfile(); await refresh(); toast("Thank you. Your profile is confirmed as current."); },
+    "admin-checkins-send": async () => {
+      const n = await B.admin.queueCheckins(); await refresh();
+      toast(n ? `Check-in sent to ${n} presenter${n === 1 ? "" : "s"}. See the Emails tab.` : "Everyone live has already been asked in the last 25 days, so nothing was sent.");
+    },
+    "email-retry": async d => { await B.admin.retryEmail(d.id); await refresh(); toast("Back in the queue. It will be tried again within a few minutes."); },
     "choose": async d => { await B.choosePresenter(d.id, d.pro); await refresh(); toast("You're connected. Reach out to your presenter to settle the date."); },
     "cancel": async d => { if (!confirm("Cancel this request? Your presenter and C4C will be notified.")) return; await B.cancelRequest(d.id); await refresh(); toast("Request cancelled."); },
     "ics": async d => downloadIcs(findRequest(d.id)),
@@ -1065,6 +1130,15 @@
     }
   });
 
+  /* ================= handle for the guided tour (js/tour.js) ================= */
+  window.C4CApp = { backend: B, state: S, demo: DEMO, go, refresh, toast, setChips, fillProForm, fillOrgForm,
+    renderAdmin, ready: null,
+    selectAdminTab(name) { const b = $(`[data-admin-tab="${name}"]`); if (b) b.click(); },
+    async emailHtml(template, payload) {
+      emailTemplates = emailTemplates || await import("../supabase/functions/_shared/emails.js");
+      return emailTemplates.renderEmail(template, payload, { siteUrl: location.origin + location.pathname, contactEmail: CFG.contactEmail });
+    } };
+
   /* ================= boot ================= */
   B.onAuth(async event => {
     if (event === "PASSWORD_RECOVERY") S.recovery = true;
@@ -1073,7 +1147,7 @@
     if (event === "SIGNED_IN") await submitDraftIfAny();
   });
 
-  (async function boot() {
+  window.C4CApp.ready = (async function boot() {
     initUI();
     // Links from confirmation and reset emails come back with details in the address; surface any error.
     const hashErr = /error_description=([^&]+)/.exec(location.hash);

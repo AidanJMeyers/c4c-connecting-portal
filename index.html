@@ -8,9 +8,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='88' fill='%23fff'/%3E%3Cpath fill='%2311678C' d='M255.5 70 H342.5 L176 296 H86 Z'/%3E%3Cpath fill='%2311678C' d='M281.5 211 H343.5 V448 H281.5 Z'/%3E%3Cpath fill='%23149D95' d='M86 295.5 H343.5 V211 L434 327 L343.5 448 V367.5 H86 Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,900;1,600;1,700;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- Bump the ?v= number on the stylesheet and the four scripts below whenever any of them changes,
+<!-- Bump the ?v= number on the stylesheet and the five scripts below whenever any of them changes,
      so browsers never pair a new page with old cached code. -->
-<link rel="stylesheet" href="css/styles.css?v=6">
+<link rel="stylesheet" href="css/styles.css?v=7">
 <script>
   // The portal handles every form in JavaScript. If a script ever fails to load, do nothing rather than reload the page.
   document.addEventListener("submit", function (e) { e.preventDefault(); }, true);
@@ -53,11 +53,12 @@
   </nav>
 </header>
 <div class="demo-banner live" id="liveBanner" hidden>
-  <strong>Live test mode.</strong> You're using the real C4C database. Until email sending is switched on, confirmation emails only reach C4C's own team.
+  <strong>Live test mode.</strong> You're using the real C4C database, so what you enter here is saved and emails are really sent. Please use an email address you can open.
 </div>
 <div class="demo-banner" id="demoBanner" hidden>
   <strong>Demo mode.</strong> Nothing is sent anywhere and data stays in this browser, so please don't enter real personal details.
   <button type="button" id="seedBtn">Load sample data</button>
+  <a href="?tour=1" class="banner-link">Take the guided tour</a>
 </div>
 
 <main id="main">
@@ -74,6 +75,7 @@
           <a class="btn btn-primary" href="#presenters">I'm a licensed professional</a>
           <a class="btn btn-outline" href="#organizations">I'm a school or organization</a>
         </div>
+        <p class="tour-link"><a href="?tour=1" id="tourLink">New here? Take the 3-minute guided tour &rarr;</a></p>
       </div>
       <div class="match-visual" aria-hidden="true">
         <div class="match-card card-a">
@@ -405,6 +407,7 @@
         <button type="button" role="tab" aria-selected="true" data-admin-tab="presenters">Presenters</button>
         <button type="button" role="tab" aria-selected="false" data-admin-tab="requests">Requests</button>
         <button type="button" role="tab" aria-selected="false" data-admin-tab="organizations">Organizations</button>
+        <button type="button" role="tab" aria-selected="false" data-admin-tab="checkins">Check-ins</button>
         <button type="button" role="tab" aria-selected="false" data-admin-tab="outreach">Outreach</button>
         <button type="button" role="tab" aria-selected="false" data-admin-tab="emails">Emails</button>
         <button type="button" role="tab" aria-selected="false" data-admin-tab="data" id="adminDataTab" hidden>Demo data</button>
@@ -437,6 +440,16 @@
       <div data-admin-panel="organizations" hidden>
         <div class="admin-toolbar"><h3>Organizations</h3><button type="button" class="btn btn-outline btn-sm" id="exportOrgsBtn">Export CSV</button></div>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>Organization</th><th>Lead contact</th><th>Also copied</th><th>Joined</th><th>Notes</th></tr></thead><tbody id="adminOrgBody"></tbody></table></div>
+      </div>
+
+      <div data-admin-panel="checkins" hidden>
+        <div class="admin-toolbar"><h3>Monthly check-in</h3><button type="button" class="btn btn-primary btn-sm" data-act="admin-checkins-send" id="checkinSendBtn">Send check-in now</button></div>
+        <div class="card outreach-card">
+          <p style="margin:0 0 8px"><strong>How it works.</strong> On the 1st of each month every live presenter gets a short email: "Anything changed?" One click on the button in that email confirms their profile is still current. Editing the profile counts as a reply too. No reply means nothing changed, and the profile stays live.</p>
+          <p class="hint" style="margin:0">"Send check-in now" sends this month's email straight away. Anyone asked in the last 25 days is skipped, so it is safe to press twice.</p>
+        </div>
+        <div class="kpis" id="checkinKpis"></div>
+        <div class="table-wrap"><table class="admin-table"><thead><tr><th>Presenter</th><th>Last asked</th><th>Reply</th><th>Profile last confirmed</th><th>Insurance expires</th></tr></thead><tbody id="adminCheckinBody"></tbody></table></div>
       </div>
 
       <div data-admin-panel="outreach" hidden>
@@ -524,6 +537,13 @@
   </div>
 </section>
 
+<!-- ============================== CHECK-IN (one-click link from the monthly email) ============================== -->
+<section id="checkin" class="view">
+  <div class="container narrow" style="padding-top:56px;padding-bottom:80px">
+    <div class="card gate" id="checkinBox"></div>
+  </div>
+</section>
+
 <!-- ============================== PRIVACY ============================== -->
 <section id="privacy" class="view">
   <div class="container privacy-wrap">
@@ -587,9 +607,10 @@
 </footer>
 <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=6"></script>
-<script src="js/backend-demo.js?v=6"></script>
-<script src="js/backend-supabase.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/backend-demo.js?v=7"></script>
+<script src="js/backend-supabase.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
+<script src="js/tour.js?v=7"></script>
 </body>
 </html>

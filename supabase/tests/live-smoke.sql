@@ -1,6 +1,7 @@
 -- Live walkthrough for the real database. Paste into the Supabase SQL editor and run.
 -- It signs up a presenter, an organization and an admin, runs a request from start to
--- confirmed date, checks the privacy rules along the way, and then ROLLS EVERYTHING BACK.
+-- confirmed date, sends and answers a monthly check-in, checks the privacy rules and the mail
+-- queue along the way, and then ROLLS EVERYTHING BACK.
 -- Success looks like an "error" that starts with:  SMOKE OK (rolled back): ...
 -- Any other message names the check that failed. Nothing is left in the database either way.
 do $smoke$
@@ -9,7 +10,9 @@ declare
   org_user uuid := gen_random_uuid();
   adm_id uuid := gen_random_uuid();
   v_org uuid; v_req uuid; v_track text; v_status text; v_n int; v_roles text; v_j jsonb; v_denied boolean; v_templates text;
+  v_token text; v_secret text; v_first bigint;
 begin
+  select coalesce(max(id), 0) into v_first from email_outbox;      -- emails above this id belong to this walkthrough
   -- accounts, as Supabase Auth would create them (a temporary allowlist entry stands in for a real admin)
   insert into admin_allowlist (email) values ('smoke-admin@example.test');
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -107,7 +110,50 @@ begin
   if track_request(lower(v_track), 'CC@example.test') ->> 'status' <> 'confirmed' then raise exception 'FAIL tracking lookup'; end if;
   reset role;
 
-  select count(*), string_agg(distinct template, ', ' order by template) into v_n, v_templates from email_outbox;
-  raise exception 'SMOKE OK (rolled back): roles=%, tracking=%, % emails queued [%]', v_roles, v_track, v_n, v_templates;
+  -- monthly check-in: an admin sends it once, and the one-click link in the email answers it
+  perform set_config('request.jwt.claim.sub', adm_id::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', adm_id, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select queue_profile_checkins() into v_n;
+  if v_n < 1 then raise exception 'FAIL check-in queued % emails', v_n; end if;
+  if queue_profile_checkins() <> 0 then raise exception 'FAIL check-in went out twice'; end if;
+  reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+  select payload ->> 'checkin_token' into v_token from email_outbox
+   where id > v_first and template = 'profile_checkin' and to_emails = array['smoke-pro@example.test'];
+  set local role anon;
+  if not (confirm_checkin(v_token) ->> 'ok')::boolean then raise exception 'FAIL one-click check-in'; end if;
+  if (confirm_checkin(repeat('0', 32)) ->> 'ok')::boolean then raise exception 'FAIL a made-up check-in link was accepted'; end if;
+  begin
+    perform 1 from profile_checkins limit 1; v_denied := false;
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'FAIL anon could read check-ins'; end if;
+
+  -- mail queue: refused without the sender's secret
+  begin
+    perform claim_queued_emails(repeat('0', 64), 5); v_denied := false;
+  exception when raise_exception then v_denied := true;
+  end;
+  if not v_denied then raise exception 'FAIL the mail queue was handed out without the secret'; end if;
+  reset role;
+  select response into v_status from profile_checkins where professional_id = pro_id;
+  if v_status is distinct from 'confirmed' then raise exception 'FAIL check-in response %', v_status; end if;
+
+  -- with the secret: test addresses are stripped out, and mail only for test addresses is skipped
+  select value into v_secret from private_settings where key = 'mail_sender_secret';
+  set local role anon;
+  v_j := claim_queued_emails(v_secret, 25);
+  reset role;
+  if exists (select 1 from jsonb_array_elements(v_j) m, jsonb_array_elements_text((m -> 'to_emails') || (m -> 'cc_emails')) e where e like '%@example.test') then
+    raise exception 'FAIL a test address was handed to the sender';
+  end if;
+  select count(*) into v_n from email_outbox
+   where id > v_first and status = 'queued' and not exists (select 1 from unnest(to_emails) e where e not like '%@example.test');
+  if v_n <> 0 then raise exception 'FAIL % emails to test addresses are still queued', v_n; end if;
+
+  select count(*), string_agg(distinct template, ', ' order by template) into v_n, v_templates from email_outbox where id > v_first;
+  raise exception 'SMOKE OK (rolled back): roles=%, tracking=%, % emails written [%]', v_roles, v_track, v_n, v_templates;
 end
 $smoke$;

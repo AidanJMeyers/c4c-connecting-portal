@@ -5,7 +5,8 @@
 (function () {
   "use strict";
   const CFG = window.C4C_CONFIG, COLS = window.C4C_COLS;
-  const P = "c4c2:";
+  // The guided tour (?tour=1) keeps its own data, so it never disturbs what a visitor has entered in the demo.
+  const P = /[?&]tour=1\b/.test(location.search) ? "c4c2tour:" : "c4c2:";
   let ls = null;
   try { ls = window.localStorage; ls.setItem(P + "probe", "1"); ls.removeItem(P + "probe"); } catch (e) { ls = null; }
   const mem = new Map();
@@ -13,7 +14,7 @@
   const write = (k, v) => { const s = JSON.stringify(v); if (ls) ls.setItem(P + k, s); else mem.set(k, s); };
 
   const TABLES = ["profiles", "professionals", "professional_private", "organizations", "requests",
-    "request_candidates", "request_history", "events", "email_outbox",
+    "request_candidates", "request_history", "events", "email_outbox", "profile_checkins",
     "outreach_contacts", "outreach_campaigns", "outreach_messages", "app_settings"];
   const db = {};
   const loadAll = () => TABLES.forEach(t => { db[t] = read(t) || []; });
@@ -62,6 +63,19 @@
       event_starts_at: e ? e.starts_at : null, event_location: (e && e.location) || r.location || null };
   }
   const history = (r, what) => db.request_history.push({ id: nextId("request_history"), request_id: r.id, at: now(), actor_id: sessionId, what });
+
+  /* ---------- monthly check-in (mirrors 20261208000001_checkins.sql) ---------- */
+  const latestCheckin = id => {
+    const c = db.profile_checkins.filter(x => x.professional_id === id).sort((a, b) => b.sent_at.localeCompare(a.sent_at) || b.id - a.id)[0];
+    return c ? { sent_at: c.sent_at, responded_at: c.responded_at, response: c.response } : null;
+  };
+  // Record "this profile is current as of now" and close any check-in still waiting.
+  function markProfileCurrent(id, response) {
+    const at = now(), p = pro(id);
+    db.profile_checkins.forEach(c => { if (c.professional_id === id && !c.responded_at) { c.responded_at = at; c.response = response; } });
+    if (p) p.profile_confirmed_at = at;
+    return at;
+  }
 
   function setStatus(r, status) {
     if (r.status === status) return;
@@ -156,6 +170,13 @@
     return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join("");
   }
 
+  function openAdmin() {
+    if (!db.profiles.some(p => p.id === "demo-admin")) {
+      db.profiles.push({ id: "demo-admin", role: "admin", email: "admin@demo.invalid", full_name: "Demo Admin", created_at: now() });
+    }
+    sessionId = "demo-admin"; persist(); emit("SIGNED_IN");
+  }
+
   const api = {
     mode: "demo",
     storage: ls ? "this browser" : "memory only (clears on reload)",
@@ -185,7 +206,7 @@
 
     myProfessional: get(() => {
       const u = me(), p = u && pro(u.id);
-      return p ? { pro: p, priv: db.professional_private.find(x => x.professional_id === u.id) || null } : null;
+      return p ? { pro: p, priv: db.professional_private.find(x => x.professional_id === u.id) || null, checkin: latestCheckin(u.id) } : null;
     }),
     saveProfessional: mut((proIn, privIn) => {
       const u = mustBeSignedIn();
@@ -195,7 +216,7 @@
       if (!row) {
         if (u.role === "organization") fail("This account is set up for an organization. Use a different email for a presenter profile.");
         row = Object.assign({ id: u.id, headshot_path: null }, p, { status: "pending", approved_at: null,
-          profile_confirmed_at: null, created_at: now(), updated_at: now() });
+          profile_confirmed_at: now(), created_at: now(), updated_at: now() });
         db.professionals.push(row);
         db.professional_private.push(Object.assign({ professional_id: u.id }, pv,
           { ins_verified_at: null, ack_independent_at: now(), terms_version: "draft-2026-11" }));
@@ -209,6 +230,7 @@
         const insChanged = ["ins_carrier", "ins_policy_number", "ins_limits", "ins_expires"].some(k => pv[k] !== old[k]);
         Object.assign(row, p, { updated_at: now() });
         Object.assign(old, pv);
+        markProfileCurrent(u.id, "updated");            // saving your own profile answers the check-in
         if (!isAdmin()) {
           if (insChanged) old.ins_verified_at = null;
           if (licenseChanged && ["approved", "rejected"].includes(row.status)) {
@@ -218,6 +240,21 @@
         }
       }
       return row;
+    }),
+
+    // "Yes, everything is current" on the presenter's account page.
+    confirmMyProfile: mut(() => {
+      const u = mustBeSignedIn();
+      if (!pro(u.id)) fail("Create your presenter profile first");
+      return markProfileCurrent(u.id, "confirmed");
+    }),
+    // The one-click link in the check-in email. No sign-in needed; the token is the key.
+    confirmCheckin: mut(token => {
+      const c = String(token || "").length >= 32 && db.profile_checkins.find(x => x.token === token
+        && new Date(x.sent_at) > new Date(Date.now() - 90 * 86400000));
+      if (!c) return { ok: false };
+      const at = c.responded_at || markProfileCurrent(c.professional_id, "confirmed");
+      return { ok: true, confirmed_at: at, presenter_name: (pro(c.professional_id) || {}).display_name || null };
     }),
 
     myOrganization: get(() => myOrg()),
@@ -340,7 +377,7 @@
         return {
           professionals: db.professionals.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).map(p => {
             const pv = Object.assign({}, db.professional_private.find(x => x.professional_id === p.id)); delete pv.professional_id;
-            return Object.assign({}, p, { email: emailOf(p.id), private: pv });
+            return Object.assign({}, p, { email: emailOf(p.id), private: pv, checkin: latestCheckin(p.id) });
           }),
           organizations: db.organizations.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)),
           requests: myRequests(),
@@ -365,11 +402,29 @@
         db.professionals = db.professionals.filter(p => p.id !== id);
         db.professional_private = db.professional_private.filter(p => p.professional_id !== id);
         db.request_candidates = db.request_candidates.filter(c => c.professional_id !== id);
+        db.profile_checkins = db.profile_checkins.filter(c => c.professional_id !== id);
         db.requests.forEach(r => {
           if (r.requested_professional_id === id) r.requested_professional_id = null;
           if (r.matched_professional_id === id) r.matched_professional_id = null;
         });
       }),
+      // Email every live presenter who has not had a check-in in the last 25 days.
+      queueCheckins: mut(() => {
+        mustBeAdmin();
+        const cutoff = new Date(Date.now() - 25 * 86400000).toISOString();
+        let n = 0;
+        db.professionals.filter(p => p.status === "approved"
+          && !db.profile_checkins.some(c => c.professional_id === p.id && c.sent_at > cutoff))
+          .sort((a, b) => a.display_name.localeCompare(b.display_name)).forEach(p => {
+            const token = uuid().replace(/-/g, ""), pv = db.professional_private.find(x => x.professional_id === p.id) || {};
+            db.profile_checkins.push({ id: nextId("profile_checkins"), professional_id: p.id, sent_at: now(), token, responded_at: null, response: null });
+            enqueue("profile_checkin", [emailOf(p.id)], [], { presenter_name: p.display_name, presenter_email: emailOf(p.id),
+              checkin_token: token, last_confirmed_at: p.profile_confirmed_at, ins_expires: pv.ins_expires || null });
+            n++;
+          });
+        return n;
+      }),
+      retryEmail: mut(() => { mustBeAdmin(); }),          // nothing is ever sent in demo mode
       suggest: get(id => { mustBeAdmin(); return suggestFor(req(id)); }),
       invite: mut((id, ids) => {
         mustBeAdmin(); const r = req(id);
@@ -494,12 +549,18 @@
       accounts: get(() => db.profiles.filter(p => p.id !== "demo-admin").map(p => ({ email: p.email, role: p.role, full_name: p.full_name }))),
       unlockAdmin: async passcode => {
         if ((await sha256(passcode)) !== CFG.demoAdminPasscodeHash) fail("Incorrect passcode.");
-        if (!db.profiles.some(p => p.id === "demo-admin")) {
-          db.profiles.push({ id: "demo-admin", role: "admin", email: "admin@demo.invalid", full_name: "Demo Admin", created_at: now() });
-        }
-        sessionId = "demo-admin"; persist(); emit("SIGNED_IN");
+        openAdmin();
       },
+      // Guided tour only (it has its own storage): open the admin view without the passcode.
+      tourAdmin: async () => { if (P !== "c4c2tour:") fail("Only available in the guided tour."); openAdmin(); },
       reset: async () => { TABLES.forEach(t => { db[t] = []; }); sessionId = null; persist(); emit("SIGNED_OUT"); },
+      // Guided tour only: move a session's date, so "after the session" can be shown without waiting for it.
+      shiftEvent: mut((requestId, days) => {
+        const ev = db.events.find(e => e.request_id === requestId) || fail("Session not found");
+        ev.starts_at = new Date(new Date(ev.starts_at).getTime() + days * 86400000).toISOString();
+      }),
+      // Guided tour only: the newest queued email of a kind, to show what it looks like.
+      lastEmail: get((template, to) => db.email_outbox.filter(m => m.template === template && (!to || m.to_emails.includes(to))).slice(-1)[0] || null),
       seed: mut(() => {
         if (db.profiles.some(p => p.email.endsWith("@sample.invalid"))) fail("Sample data is already loaded.");
         const L = window.C4C_OPTIONS.LICENSE_TYPES, t0 = Date.now();
@@ -508,7 +569,7 @@
           db.profiles.push({ id, role: "professional", email: "presenter" + i + "@sample.invalid", full_name: name, created_at: created });
           db.professionals.push(Object.assign({ id, display_name: name, city_state: city, license_type: lic, license_state: "FL",
             website: "", headshot_path: null, status, approved_at: status === "approved" ? created : null,
-            profile_confirmed_at: null, created_at: created, updated_at: created }, extra));
+            profile_confirmed_at: created, created_at: created, updated_at: created }, extra));
           db.professional_private.push({ professional_id: id, phone: "", license_number: "SAMPLE-" + i, years_practicing: 5 + i,
             timezone: "America/New_York", min_notice_days: 30, ins_carrier: "Sample Carrier", ins_policy_number: "SAMPLE",
             ins_limits: "$1M / $3M", ins_expires: "2027-12-31", ins_verified_at: status === "approved" ? created : null,
@@ -519,6 +580,14 @@
         mk(2, "Sample Presenter B, LMHC", "Viera, FL", L[3], "approved", { expertise: ["Anxiety & Stress", "Suicide Prevention", "Bullying & Social Media"], audiences: ["K-12 Students", "Educators & School Staff"], event_types: ["Assembly / Keynote", "Psychoeducation Session", "Workshop"], delivery: ["In-person"], availability: ["Weekday mornings", "Weekday afternoons"], bio: "Example profile for demo purposes. School-focused counselor offering age-appropriate sessions on anxiety, coping skills and asking for help." });
         mk(3, "Sample Presenter C, PsyD", "Palm Bay, FL", L[4], "approved", { expertise: ["Trauma & PTSD", "Burnout & Workplace Stress", "Crisis Response"], audiences: ["First Responders", "Healthcare Workers", "Educators & School Staff"], event_types: ["Staff Training", "Workshop"], delivery: ["Virtual"], availability: ["Weekday afternoons", "Weekday evenings"], bio: "Example profile for demo purposes. Psychologist who trains school staff and first responders on trauma-informed practice and burnout prevention." });
         mk(4, "Sample Presenter D, LCSW", "Titusville, FL", L[1], "pending", { expertise: ["Grief & Loss", "Depression & Mood"], audiences: ["General Public", "Faith Communities"], event_types: ["Panel Discussion"], delivery: ["In-person"], availability: ["Sunday afternoons"], bio: "Example profile for demo purposes. This one is still waiting for review, so it appears only in the admin queue." });
+
+        // Last month's check-in: Presenter A confirmed with one click, Presenter B did not reply.
+        const lastMonth = new Date(t0 - 37 * 86400000).toISOString(), replied = new Date(t0 - 36 * 86400000).toISOString();
+        db.professionals.filter(p => /^Sample Presenter [AB]/.test(p.display_name)).forEach((p, i) => {
+          db.profile_checkins.push({ id: nextId("profile_checkins"), professional_id: p.id, sent_at: lastMonth,
+            token: uuid().replace(/-/g, ""), responded_at: i === 0 ? replied : null, response: i === 0 ? "confirmed" : null });
+          if (i === 0) p.profile_confirmed_at = replied;
+        });
 
         const ownerId = uuid(), created = new Date(t0 - 86400000).toISOString();
         db.profiles.push({ id: ownerId, role: "organization", email: "school@sample.invalid", full_name: "Sample Lead", created_at: created });

@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const CFG = window.C4C_CONFIG, COLS = window.C4C_COLS;
-  const forcedDemo = /[?&]demo=1\b/.test(location.search), forcedLive = /[?&]live=1\b/.test(location.search);
+  const forcedDemo = /[?&](demo|tour)=1\b/.test(location.search), forcedLive = /[?&]live=1\b/.test(location.search);
   if (!CFG.supabaseUrl || !CFG.supabaseKey || forcedDemo || !(CFG.live || forcedLive)) return;      // demo mode
 
   // Pinned build of the official client, with an integrity hash so a tampered file will not run.
@@ -104,7 +104,9 @@
       const pro = must(await sb.from("professionals").select("*").eq("id", uid()).maybeSingle());
       if (!pro) return null;
       const priv = must(await sb.from("professional_private").select("*").eq("professional_id", uid()).maybeSingle());
-      return { pro, priv };
+      const checkin = must(await sb.from("profile_checkins").select("sent_at,responded_at,response").eq("professional_id", uid())
+        .order("sent_at", { ascending: false }).limit(1).maybeSingle());
+      return { pro, priv, checkin };
     },
     async saveProfessional(proIn, privIn) {
       const pro = pick(proIn, COLS.professional), priv = pick(privIn, COLS.professionalPrivate);
@@ -115,6 +117,10 @@
       if (!existing || !existing.priv) must(await sb.from("professional_private").insert(Object.assign({ professional_id: uid() }, priv)));
       else must(await sb.from("professional_private").update(priv).eq("professional_id", uid()));
     },
+
+    // Monthly check-in: the button on the account page, and the one-click link in the email.
+    async confirmMyProfile() { return must(await sb.rpc("confirm_my_profile")); },
+    async confirmCheckin(token) { return must(await sb.rpc("confirm_checkin", { p_token: token })) || { ok: false }; },
 
     async myOrganization() {
       if (!profile) return null;
@@ -152,6 +158,8 @@
         must(await sb.from("professional_private").update({ ins_verified_at: verified ? new Date().toISOString() : null }).eq("professional_id", id));
       },
       async removeProfessional(id) { must(await sb.from("professionals").delete().eq("id", id)); },
+      async queueCheckins() { return must(await sb.rpc("queue_profile_checkins")); },
+      async retryEmail(id) { must(await sb.rpc("retry_email", { p_id: Number(id) })); },
       async suggest(id) { return must(await sb.rpc("suggest_presenters", { p_request_id: id })) || []; },
       async invite(id, ids) { return must(await sb.rpc("invite_presenters", { p_request_id: id, p_professional_ids: ids })); },
       async assign(id, professionalId) {

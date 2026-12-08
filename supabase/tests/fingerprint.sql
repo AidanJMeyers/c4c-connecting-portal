@@ -26,7 +26,8 @@ with fn as (
 ), cg as (
   select grantee::text || ':' || table_name::text || '.' || column_name::text as k, string_agg(privilege_type::text, ',' order by privilege_type) as v
   from information_schema.column_privileges
-  where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type = 'UPDATE' and table_name = 'profiles'
+  where table_schema = 'public' and grantee in ('anon', 'authenticated')
+    and ((privilege_type = 'UPDATE' and table_name = 'profiles') or table_name = 'profile_checkins')
   group by 1
 ), fg as (
   select p.proname::text || '(' || pg_get_function_identity_arguments(p.oid) || ')' as k,

@@ -10,7 +10,7 @@ import { SAMPLE } from './sample-payload.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OPTS = { siteUrl: 'https://connections.counselorsforchange.org/', contactEmail: 'info@counselorsforchange.org' };
 const WHO = {
-  application_received: 'Presenter', profile_approved: 'Presenter', presenter_invited: 'Presenter', connected_presenter: 'Presenter',
+  application_received: 'Presenter', profile_approved: 'Presenter', profile_checkin: 'Presenter', presenter_invited: 'Presenter', connected_presenter: 'Presenter',
   request_cancelled: 'Presenter', intro_call_offer: 'Organization', request_received: 'Organization (lead and CC contacts)',
   presenter_interested: 'Organization', connected_organization: 'Organization', event_confirmed: 'Organization and presenter',
   event_rescheduled: 'Organization and presenter'

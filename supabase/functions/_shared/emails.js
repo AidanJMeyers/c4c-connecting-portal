@@ -72,6 +72,19 @@ const TEMPLATES = {
     bullets: ["Keep your availability and topics current.", "Update your insurance details when your policy renews.", "You only ever say yes to what fits your schedule."],
     button: { label: "See my profile", url: x.account }
   }),
+  // The monthly "anything changed?" check-in. The button is a one-click link: no sign-in needed.
+  profile_checkin: (p, x) => ({
+    subject: "Monthly check-in: is your presenter profile still current?",
+    heading: "Anything changed?",
+    paragraphs: [
+      `Hi ${firstName(p.presenter_name)},`,
+      "Once a month we check that what schools and organizations see about you is still right. It takes one click.",
+      "If your license, insurance, topics and availability are all the same, choose the button below and you're done until next month. If something has changed, sign in and update your profile instead."
+    ],
+    facts: [["Insurance on file expires", day(p.ins_expires)], ["Last confirmed", day(p.last_confirmed_at)]],
+    button: { label: "Yes, everything is current", url: `${x.site}#checkin=${p.checkin_token || ""}` },
+    note: "No reply is needed if nothing has changed: your profile simply stays as it is. To update your details, or to take a break from requests, sign in to your account or reply to this email."
+  }),
   presenter_invited: (p, x) => ({
     subject: `A presenting opportunity: ${p.event_type || "session"} for ${p.org_name || "a local organization"}`,
     heading: "You're invited to present",

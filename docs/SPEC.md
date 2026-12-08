@@ -42,7 +42,7 @@ This spec is based on the board work session of 11/15/26. Items marked **[Decide
    - Licenses are re-checked monthly, and lapsed licenses are hidden automatically.
 5. **Approved:** the profile goes public in the directory.
 6. **Profile:** grows over time like a social profile. It can include a headshot, a CV link, a practice website, workshops presented on the platform (filled in automatically) and resources contributed.
-7. **Upkeep:** every 2 months, an email says "anything changed?" with a one-click update link. No reply means nothing changed.
+7. **Upkeep:** a regular email says "anything changed?" with a one-click link. No reply means nothing changed. The work session said every 2 months; it is built as monthly (the 1st of each month) and the schedule is one line to change. **[Decide]** the frequency.
 
 ## 4. Requests and connection
 
@@ -132,9 +132,10 @@ When a date is confirmed, an **event page** is created and shared with the organ
 | Accounts and sign-in (email and password) | Supabase Auth, email confirmation required | Live |
 | Database with per-role access rules | Supabase Postgres with row-level security (`supabase/migrations/`) | Live, tested |
 | Admin access | Allowlist of addresses; admin only after email confirmation | Live |
-| Automated email, logged | Sent from C4C's own Google Workspace mailbox (info@), in a branded layout; every message goes through a queue admins can see | Templates and queue done; sending not set up |
-| Outreach campaigns | Contact list, drafts, test send, queue, unsubscribe | Scaffold live; needs the mail sender |
+| Automated email, logged | Sent from C4C's own Google Workspace mailbox (info@), in a branded layout; every message goes through a queue admins can see | Built. Sign-in emails send today; the portal's own emails start as soon as the mailbox password is saved for the sender |
+| Outreach campaigns | Contact list, drafts, test send, queue, unsubscribe | Live; needs a mailing address and a contact source |
 | File storage (slides, handouts, headshots, CVs) | Supabase Storage (private, with signed links) | Not built |
-| Scheduled jobs (reminders, check-ins, license rechecks, surveys) | Supabase scheduled functions | Not built |
+| Monthly presenter check-in | Scheduled in the database; one-click link in the email; admin tab | Live |
+| Other scheduled jobs (slide reminders, license rechecks, surveys) | Supabase scheduled functions | Not built |
 | QR codes | Generated per event from the feedback link | Not built |
-| Hosting | GitHub Pages; link from counselorsforchange.org at launch | Live in demo mode |
+| Hosting | GitHub Pages at connections.counselorsforchange.org; link from counselorsforchange.org at launch | Live in demo mode, with a guided tour at `?tour=1` |

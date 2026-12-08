@@ -28,7 +28,7 @@ test('each email renders with a subject, the logo, a working button and no lefto
       assert.ok(!out.includes('—'), `${name}: contains an em dash`);
     }
     assert.ok(html.includes('cropped-c4clogo1.png') && html.includes('width="260"') && html.includes('height="98"'), `${name}: logo`);
-    assert.match(html, /href="https:\/\/portal\.example\/#(account|admin|request|presenters)"/, `${name}: button link`);
+    assert.match(html, /href="https:\/\/portal\.example\/#(account|admin|request|presenters|checkin=[0-9a-f]{32})"/, `${name}: button link`);
     assert.ok(html.includes('CONNECTIONS 4 CHANGE') && html.includes('counselorsforchange.org'), `${name}: branding`);
     assert.ok(!/<style[^>]*>(?![^<]*mso)/.test(html.replace(/<!--\[if mso\]>.*?<!\[endif\]-->/s, '')), `${name}: inline styles only`);
     assert.ok(text.includes('Counselors for Change'), `${name}: plain-text version`);
