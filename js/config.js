@@ -9,7 +9,7 @@ window.C4C_CONFIG = {
   // false = visitors get demo mode (data stays in their browser). Add ?live=1 to the address
   // to use the real database for testing. Set to true once email sending is set up, because
   // signing up needs a confirmation email to arrive. ?demo=1 always forces demo mode.
-  live: false,
+  live: true,
 
   contactEmail: "info@counselorsforchange.org",
   minPasswordLength: 8,
